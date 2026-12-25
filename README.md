@@ -1,58 +1,64 @@
-# Salesforce DX Project
+# RePlastix Innovations
 
-Salesforce DX is a development approach that brings source-driven development, team collaboration, and continuous integration to the Salesforce Platform. Instead of working directly in an org through a web browser, you work with metadata as source files in a local DX project, track changes in version control, and deploy through automated processes.
+A Salesforce application for managing plastic recycling: waste collection, recycling centers, recycled products, customer orders and restocking.
 
-This project template gets you started with the tools and structure you need to build Salesforce applications using source control, scratch orgs, and the Salesforce CLI.
+## Features
 
-## Prerequisites
+- **Stock updates on orders:** when an order is created, an Apex trigger reduces the product's stock.
+- **Automatic restock requests:** if stock is too low to fill an order, a pending restock request is created for the shortfall.
+- **Restock approval:** when a request is marked Approved, stock increases and an email notification is sent.
+- **Low-stock follow-up:** a scheduled Flow runs daily and creates a high-priority task when stock falls below the product's threshold.
+- **Data checks:** validation rules require an order quantity above zero and block future waste collection dates.
 
-Before you start, make sure you have:
+## Data model
 
-- **Salesforce CLI** - Download from [developer.salesforce.com/tools/salesforcecli](https://developer.salesforce.com/tools/salesforcecli). See [Install Salesforce CLI](https://developer.salesforce.com/docs/atlas.en-us.sfdx_setup.meta/sfdx_setup/sfdx_setup_install_cli.htm) for details.
-- **VS Code with Salesforce Extension Pack** - See [Installation Instructions](https://developer.salesforce.com/docs/platform/sfvscode-extensions/guide/install.html) for details. Includes the Agentforce Vibes extension.
-- **A development org** - Sign up for a free Developer Edition org [here](https://developer.salesforce.com/signup).
-- **Dev Hub enabled** (optional, required to create scratch orgs) - You can enable Dev Hub in your development org under Setup > Dev Hub.  See [Provide Developers Access to Salesforce DX Tools](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_setup_dx_tools.htm).
+| Object | Purpose |
+|---|---|
+| Plastic Waste | Collected waste: type, weight, status, location, collection date |
+| Recycling Center | Center location and capacity |
+| Recycled Product | Price, stock level and restock threshold |
+| Order | Customer (Account), product, quantity, delivery date |
+| Restock Request | Product, requested quantity, status |
 
-## Project Structure
+All custom object API names start with `Re_Plastic_Innovations_`.
 
-Your DX project follows this structure:
+## How it works
 
-- **`force-app/main/default/`** - Your metadata source files live in this default package directory. You can configure additional package directories in the `sfdx-project.json` file.
-- **`config/`** - Scratch org definitions and project settings
-- **`scripts/`** - Automation scripts for common tasks
-- **`sfdx-project.json`** - Project manifest that defines package directories, namespace, API version, and other project-level settings
+```
+Order created
+  -> UpdateStockAfterOrder trigger
+  -> InventoryManager.processOrderStock
+       enough stock     -> reduce stock
+       not enough stock -> create Restock Request (Pending)
 
-See [Salesforce DX Project Configuration](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_dev_ws_config.htm).
+Restock Request approved
+  -> UpdateStockAfterRestockApproval trigger
+  -> InventoryManager.processRestockApproval  -> increase stock
+  -> EmailNotificationHelper                  -> send email
+```
 
-## Get Started
+## Code
 
-Ready to start developing? The [Get Started with Salesforce DX](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_dev_get_started_dx.htm) guide walks you through your first project, from creating a scratch org to creating a simple Apex class or LWC to deploying your code to a sandbox.
+| File | Role |
+|---|---|
+| `classes/InventoryManager.cls` | Order processing and restock logic |
+| `classes/InventoryManagerTest.cls` | Apex tests for both |
+| `classes/EmailNotificationHelper.cls` | Restock approval email |
+| `triggers/` | Order and restock approval triggers |
+| `flows/Stock_Level_Is_Low.flow-meta.xml` | Daily low-stock task |
 
-## Common Salesforce CLI Commands
+## Tech stack
 
-Here are common CLI commands that you'll use the most:
+Apex, SOQL, Apex Triggers, Flow, Custom Objects, Validation Rules, Salesforce CLI
 
-- `sf org login web`: Authorize an org
-- `sf org open`: Open your org in a browser
-- `sf org create scratch`: Create a scratch org
-- `sf project deploy start`: Deploy metadata to your org
-- `sf project retrieve start`: Retrieve metadata from your org
-- `sf template generate <artifact>`: Scaffold new components, such as Apex classes and triggers, LWC components, Lightning apps, and more
-- `sf apex <command>`: Run Apex tests, run anonymous Apex blocks, and view logs
-- `sf data <command>`: Work with test data
-- `sf alias <command>`: Manage org aliases
-- `sf config <command>`: Configure CLI settings
+## Setup
 
-## Use Agentforce Vibes to Build Lightning Apps
+1. Clone the repository.
+2. Log in to a Developer Edition org: `sf org login web --alias replastix`
+3. Deploy: `sf project deploy start --source-dir force-app --target-org replastix`
+4. Change the recipient address in `EmailNotificationHelper.cls` to your own.
+5. Run tests: `sf apex run test --target-org replastix --test-level RunLocalTests`
 
-Transform your ideas into custom Lightning apps that extend CRM workflows directly in Lightning Experience. Through natural conversations with Agentforce Vibes, implement custom objects and fields, complex business logic, and dynamic UI components. See [Build a Lightning App Using Agentforce Vibes](https://developer.salesforce.com/docs/platform/einstein-for-devs/guide/lexapp-overview.html).
+## Author
 
-## Additional Resources
-
-- [Agentforce Vibes Developer Guide](https://developer.salesforce.com/docs/platform/einstein-for-devs/guide/einstein-overview.html)
-- [Salesforce CLI Installation Guide](https://developer.salesforce.com/docs/atlas.en-us.sfdx_setup.meta/sfdx_setup/sfdx_setup_intro.htm)
-- [Salesforce DX Developer Guide](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/)
-- [Salesforce CLI Command Reference](https://developer.salesforce.com/docs/atlas.en-us.sfdx_cli_reference.meta/sfdx_cli_reference/)
-- [Salesforce CLI Plugin Development Guide](https://developer.salesforce.com/docs/platform/salesforce-cli-plugin/guide/conceptual-overview.html)
-- [Salesforce VS Code Extensions Documentation](https://developer.salesforce.com/tools/vscode/)
-
+Ashu Begum ([GitHub](https://github.com/Ashubegum-11))
